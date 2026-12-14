@@ -1,28 +1,24 @@
 Hourglass:
   type: collectra.Pipeline
-  name: Hourglass
-  version: 0.1.0
   ext: hourglass
+  version: 0.1.0
   description: Pipeline to detect hourglass in historical artwork.
   logo: HourglassLogo.png
   theme: Hourglass.css
   layouts:
   - layouts/HourglassDefault.yaml
 
-
 hourglass_detector_yolo:
   type: collectra.ObjectDetectionYOLO
-  model: yolo11n.pt
+  model: hourglass_detector_yolo-Oct27-YOLO-yolo26l-res1600.pt
   input: image
   output: hourglass
-  params:
-    epochs: 200
-    imgsz: 1280
-
+  epochs: 200
+  resolution: 1280
 
 hourglass_detector_rfdetr:
   type: collectra.ObjectDetectionRFDETR
   input: image
   output: hourglass
+  model: hourglass_detector_rfdetr-Dec8-RFDETR-medium-res1600-All.pt
 
-  
