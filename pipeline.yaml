@@ -3,6 +3,7 @@ Hourglass:
   ext: hourglass
   version: 0.1.0
   description: Find the hourglasses in images of historical artworks.
+  save_usage: true
   logo: HourglassLogo.png
   theme: Hourglass.css
   layouts:
@@ -11,6 +12,7 @@ Hourglass:
     capabilities:
     - Find each hourglass in a painting, print, drawing, manuscript or photograph of an artwork.
     - Save each one as a crop of the image, with how sure the model is that it is an hourglass.
+    - Check each crop with a language model, which confirms it or marks it a false positive, with its reason.
     - Show the image and its hourglasses side by side in the GUI, to check and correct the boxes.
     - Score the detector against images whose hourglasses a person has marked.
     installation: |
@@ -22,6 +24,14 @@ Hourglass:
       model file in the folder beside ``pipeline.yaml``, then install the launcher::
 
           collectra --pipeline /path/to/Sandglass.collectra/pipeline.yaml install hourglass
+
+      Checking the hourglasses asks Anthropic's Claude, so set an Anthropic API key::
+
+          hourglass env set ANTHROPIC_API_KEY
+    api_keys:
+    - ANTHROPIC_API_KEY
+    requirements:
+    - Checking the hourglasses uses Anthropic's Claude; provide an ANTHROPIC_API_KEY. Each crop checked is charged by Anthropic.
     input_formats: [.jpg, .jpeg, .png, .tif, .tiff]
     output_groups:
       Input:
@@ -30,10 +40,19 @@ Hourglass:
         hourglass: >-
           One crop for each hourglass found: its box in the image, and the model's
           confidence from 0 to 1. An image with no hourglass has no crops.
+      Checked hourglasses:
+        hourglass_confirmed: >-
+          A link to each crop the language model judged to be an hourglass, with
+          its reason.
+        hourglass_false_positive: >-
+          A link to each crop it judged not to be one, such as a clock or vase,
+          with its reason.
     policies:
     - A box marks where the model sees an hourglass; it says nothing about the hourglass's date, maker or meaning.
     - Boxes below the detector's threshold (0.25 by default) are not kept, so a faint or partly hidden hourglass may be missed.
     - Hourglasses that are very small in the image, or drawn in an unusual style, are the most likely to be missed or mistaken.
+    - The check only judges the crops the detector found; it cannot find an hourglass the detector missed.
+    - The check's reason explains its choice, but the choice can still be wrong; review false positives before discarding them.
 
 
 hourglass_detector_rfdetr:
@@ -42,6 +61,46 @@ hourglass_detector_rfdetr:
   input: image
   output: hourglass
   model: hourglass_detector_rfdetr-Dec8-RFDETR-medium-res1600-All.pt
+
+
+# A second look at each box the detector found: a language model judges
+# whether it really is an hourglass, and gives its reason.
+hourglass_checker:
+  type: collectra.LLMClassifier
+  description: Check each hourglass the detector found, with a language model.
+  model: claude-sonnet-5-5
+  batch_size: 8
+  # The class is linked to the first input, so the crop comes first; the
+  # template still shows the full image before it.
+  input:
+  - hourglass
+  - image
+  output:
+  - hourglass_confirmed
+  - hourglass_false_positive
+  system: |
+    You are an art historian who knows the iconography of time and mortality
+    in European art: vanitas still lifes, memento mori, allegories of Time,
+    Death and the Ages of Man, emblem books, saints' attributes and portraits.
+  template: |
+    This crop is from an image of an artwork, where an object detector found
+    what it took to be an hourglass. Look closely and decide whether it is one.
+
+    Here is the full image:
+    {image}
+
+    Here is the crop the detector found:
+    {hourglass}
+  classes:
+    hourglass_confirmed: >-
+      An hourglass or sandglass: two glass bulbs joined by a narrow neck, in a
+      frame or not, of any style, drawn, painted, carved or photographed. Count
+      it even if it is small, partly hidden, broken, lying down, winged, or
+      held by a figure such as Time or Death, and when only enough of it shows
+      to recognise it.
+    hourglass_false_positive: >-
+      Anything else, such as a clock, vase, goblet, candlestick, lamp, bottle,
+      spindle, column, figure or ornament, or a crop too unclear to tell.
 
 
 # An earlier YOLO detector, kept for comparison. To use it instead of RF-DETR,
