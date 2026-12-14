@@ -12,6 +12,7 @@ Hourglass:
 
 hourglass_detector_yolo:
   type: collectra.ObjectDetectionYOLO
+  description: Find the hourglasses in an image, with YOLO.
   model: yolo11n.pt
   input: image
   output: hourglass
@@ -22,6 +23,7 @@ hourglass_detector_yolo:
 
 hourglass_detector_rfdetr:
   type: collectra.ObjectDetectionRFDETR
+  description: Find the hourglasses in an image, with RF-DETR.
   input: image
   output: hourglass
 
