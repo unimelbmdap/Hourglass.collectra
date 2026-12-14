@@ -1,30 +1,59 @@
 Hourglass:
   type: collectra.Pipeline
-  name: Hourglass
-  version: 0.1.0
   ext: hourglass
-  description: Pipeline to detect hourglass in historical artwork.
+  version: 0.1.0
+  description: Find the hourglasses in images of historical artworks.
   logo: HourglassLogo.png
   theme: Hourglass.css
   layouts:
   - layouts/HourglassDefault.yaml
+  readme:
+    capabilities:
+    - Find each hourglass in a painting, print, drawing, manuscript or photograph of an artwork.
+    - Save each one as a crop of the image, with how sure the model is that it is an hourglass.
+    - Show the image and its hourglasses side by side in the GUI, to check and correct the boxes.
+    - Score the detector against images whose hourglasses a person has marked.
+    installation: |
+      Install Collectra with the RF-DETR dependencies::
 
+          pip install "collectra[ml]"
 
-hourglass_detector_yolo:
-  type: collectra.ObjectDetectionYOLO
-  description: Find the hourglasses in an image, with YOLO.
-  model: yolo11n.pt
-  input: image
-  output: hourglass
-  params:
-    epochs: 200
-    imgsz: 1280
+      Obtain the Sandglass pipeline folder and its trained model file, put the
+      model file in the folder beside ``pipeline.yaml``, then install the launcher::
+
+          collectra --pipeline /path/to/Sandglass.collectra/pipeline.yaml install hourglass
+    input_formats: [.jpg, .jpeg, .png, .tif, .tiff]
+    output_groups:
+      Input:
+        image: The image of an artwork to search, such as a photograph or scan of a painting, print or page.
+      Hourglasses:
+        hourglass: >-
+          One crop for each hourglass found: its box in the image, and the model's
+          confidence from 0 to 1. An image with no hourglass has no crops.
+    policies:
+    - A box marks where the model sees an hourglass; it says nothing about the hourglass's date, maker or meaning.
+    - Boxes below the detector's threshold (0.25 by default) are not kept, so a faint or partly hidden hourglass may be missed.
+    - Hourglasses that are very small in the image, or drawn in an unusual style, are the most likely to be missed or mistaken.
 
 
 hourglass_detector_rfdetr:
-  type: collectra.ObjectDetectionRFDETR
-  description: Find the hourglasses in an image, with RF-DETR.
+  type: collectra.ObjectDetectorRFDETR
+  description: Find the hourglasses in an image of an artwork, with RF-DETR.
   input: image
   output: hourglass
+  model: hourglass_detector_rfdetr-Dec8-RFDETR-medium-res1600-All.pt
 
-  
+
+# An earlier YOLO detector, kept for comparison. To use it instead of RF-DETR,
+# comment out hourglass_detector_rfdetr above and uncomment this. To run both,
+# give this one its own output (such as hourglass_yolo): two tasks cannot make
+# the same artefact.
+#
+# hourglass_detector_yolo:
+#   type: collectra.ObjectDetectorYOLO
+#   description: Find the hourglasses in an image of an artwork, with YOLO.
+#   input: image
+#   output: hourglass
+#   model: hourglass_detector_yolo-Oct27-YOLO-yolo26l-res1600.pt
+#   epochs: 200
+#   resolution: 1280
